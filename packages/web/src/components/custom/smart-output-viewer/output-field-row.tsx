@@ -20,6 +20,21 @@ import { schemaUtils } from './resolve-schema';
 import { truncateValue } from './shared-value-rendering';
 import { OutputSchemaField } from './types';
 
+const MATRIX_PREVIEW_MAX_ROWS = 50;
+const MATRIX_PREVIEW_MAX_COLS = 26;
+
+function MatrixCell({ value }: { value: unknown }) {
+  if (isNil(value) || value === '') {
+    return null;
+  }
+  if (typeof value === 'object') {
+    return <span className="break-words">{truncateValue(value)}</span>;
+  }
+  return (
+    <span className="break-words whitespace-pre-wrap">{String(value)}</span>
+  );
+}
+
 function ChildFieldRow({
   child,
   json,
@@ -162,9 +177,17 @@ function OutputFieldRow({ field, json }: OutputFieldRowProps) {
     Array.isArray(value) &&
     value.length > 0 &&
     schemaUtils.isPrimitiveArray(value);
-  const isExpandable = hasChildren || isList || isPrimitiveList;
+  // Arrays of positional arrays (spreadsheet ranges, CSV-like data) have no named item
+  // fields, so listItems can never describe them — render them as a grid instead
+  const isMatrix =
+    !isList &&
+    !hasChildren &&
+    !field.listItems &&
+    schemaUtils.isMatrixArray(value);
+  const isExpandable = hasChildren || isList || isPrimitiveList || isMatrix;
   const listItems: unknown[] = isList && Array.isArray(value) ? value : [];
   const primitiveItems: unknown[] = isPrimitiveList ? value : [];
+  const matrixRows: unknown[][] = isMatrix ? value : [];
 
   return (
     <div className="border-b border-dividers last:border-b-0">
@@ -208,7 +231,8 @@ function OutputFieldRow({ field, json }: OutputFieldRowProps) {
             <span className="text-muted-foreground">
               {t('itemCount', { count: listItems.length })}
             </span>
-          ) : isPrimitiveList && expanded ? null : hasChildren && !expanded ? (
+          ) : (isPrimitiveList || isMatrix) && expanded ? null : hasChildren &&
+            !expanded ? (
             <span
               className="text-muted-foreground truncate"
               title={
@@ -280,6 +304,47 @@ function OutputFieldRow({ field, json }: OutputFieldRowProps) {
               itemChildren={itemChildren}
             />
           ))}
+        </div>
+      )}
+
+      {expanded && isMatrix && (
+        <div className="px-3 pb-2 pl-10">
+          <div className="max-h-[320px] overflow-auto rounded-md border">
+            <table className="w-full border-collapse text-sm">
+              <tbody>
+                {matrixRows
+                  .slice(0, MATRIX_PREVIEW_MAX_ROWS)
+                  .map((row, rowIdx) => (
+                    <tr
+                      key={`${path}-row-${rowIdx}`}
+                      className="border-b border-dividers last:border-b-0"
+                    >
+                      <td className="w-8 px-2 py-1 text-right align-top text-xs text-muted-foreground">
+                        {rowIdx + 1}
+                      </td>
+                      {row
+                        .slice(0, MATRIX_PREVIEW_MAX_COLS)
+                        .map((cell, cellIdx) => (
+                          <td
+                            key={`${path}-row-${rowIdx}-cell-${cellIdx}`}
+                            className="border-l border-dividers px-2 py-1 align-top"
+                          >
+                            <MatrixCell value={cell} />
+                          </td>
+                        ))}
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          {matrixRows.length > MATRIX_PREVIEW_MAX_ROWS && (
+            <p className="pt-1 text-xs text-muted-foreground">
+              +{' '}
+              {t('itemCount', {
+                count: matrixRows.length - MATRIX_PREVIEW_MAX_ROWS,
+              })}
+            </p>
+          )}
         </div>
       )}
 

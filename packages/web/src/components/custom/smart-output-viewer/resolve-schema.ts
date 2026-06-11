@@ -61,6 +61,11 @@ function isPrimitiveArray(value: unknown): value is Array<unknown> {
   return value.every((item) => item === null || typeof item !== 'object');
 }
 
+function isMatrixArray(value: unknown): value is unknown[][] {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  return value.every((item) => Array.isArray(item));
+}
+
 export const schemaUtils = {
   resolveFieldLabel,
   resolveEntryLabel,
@@ -68,4 +73,5 @@ export const schemaUtils = {
   resolveFieldPath,
   resolveItemFieldPath,
   isPrimitiveArray,
+  isMatrixArray,
 };

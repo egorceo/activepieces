@@ -227,3 +227,33 @@ describe('schemaUtils.isPrimitiveArray', () => {
     expect(schemaUtils.isPrimitiveArray({ length: 0 })).toBe(false);
   });
 });
+
+describe('schemaUtils.isMatrixArray', () => {
+  it('returns true for an array of arrays (spreadsheet range values)', () => {
+    expect(
+      schemaUtils.isMatrixArray([
+        ['Name', 'Email', 'Age'],
+        ['', '', '', 'value1', 'value2'],
+      ]),
+    ).toBe(true);
+  });
+
+  it('returns true for ragged rows and empty inner rows', () => {
+    expect(schemaUtils.isMatrixArray([['a'], [], ['b', 'c']])).toBe(true);
+  });
+
+  it('returns false for an empty array', () => {
+    expect(schemaUtils.isMatrixArray([])).toBe(false);
+  });
+
+  it('returns false when any item is not an array', () => {
+    expect(schemaUtils.isMatrixArray([['a'], 'b'])).toBe(false);
+    expect(schemaUtils.isMatrixArray([{ id: 1 }])).toBe(false);
+  });
+
+  it('returns false for non-array inputs', () => {
+    expect(schemaUtils.isMatrixArray('hello')).toBe(false);
+    expect(schemaUtils.isMatrixArray(null)).toBe(false);
+    expect(schemaUtils.isMatrixArray({ 0: [] })).toBe(false);
+  });
+});
